@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Annam Brahmam · Traditional Rice & Foods</title>
+<meta name="description" content="Heritage rice varieties of Tamil Nadu and foods made from them. Order online, pay by UPI.">
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Mukta:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <img src="/logo.jpg" alt="Annam Brahmam logo">
+    <div>
+      <div class="tag">Traditional rice · Podi · Pickles · Sweets</div>
+      <h1>Annam Brahmam</h1>
+      <p>Heritage rice varieties of Tamil Nadu and the foods made from them: Karuppu Kavuni, Rathasali, Iluppai Poo Samba, Kattuyanam and more.</p>
+      <nav><a href="/track">Track your order</a></nav>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Categories"><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap" id="catalog" style="padding-block:20px 120px;display:grid;gap:34px"><p class="small">Loading products…</p></div></main>
+<footer><div class="wrap">Payment by UPI only: GPay, PhonePe, Paytm or any bank app. Cash on delivery is not available.</div></footer>
+
+<div class="bar" id="bar" hidden><div class="wrap">
+  <div><span id="barCount"></span><br><b id="barTotal"></b></div>
+  <button id="openCart" type="button">View cart</button>
+</div></div>
+
+<div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle" id="panel"></div></div>
+
+<script>
+const NOTES = {"Traditional Rice":"Sold per 1 kg pack.","Flours & Mixes":"Value-added products made from traditional rice.","Rice Ice Creams":"Made to order. Ask on WhatsApp for price and availability."};
+let SHOP = {}, P = {}, CATS = [];
+const rs = n => "₹" + Number(n).toLocaleString("en-IN");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch(e){ return d } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch(e){} } };
+let cart = store.get("ab_cart", {});
+let customer = Object.assign({name:"",phone:"",address:"",pin:""}, store.get("ab_cust", {}));
+
+async function load(){
+  try {
+    const r = await fetch("/api/catalog"); const d = await r.json();
+    SHOP = d.shop;
+    d.products.forEach(p => P[p.id] = p);
+    CATS = d.categories.map(name => ({ name, items: d.products.filter(p => p.category === name) })).filter(c => c.items.length);
+    renderTabs(); renderCatalog(); update();
+  } catch(e) {
+    $("#catalog").innerHTML = `<p class="err">Could not load products. Check your connection and refresh the page.</p>`;
+  }
+}
+function renderTabs(){
+  $("#tabs").innerHTML = `<button class="tab" aria-pressed="true" data-t="">All</button>` +
+    CATS.map(c => `<button class="tab" aria-pressed="false" data-t="${esc(c.name)}">${esc(c.name)}</button>`).join("");
+  $("#tabs").onclick = e => { const b = e.target.closest(".tab"); if(!b) return;
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t === b));
+    document.querySelectorAll("section[data-c]").forEach(s => s.hidden = !(b.dataset.t === "" || s.dataset.c === b.dataset.t)); };
+}
+function control(p){
+  if (p.price == null) return `<span class="ask">Price on request</span>`;
+  const q = cart[p.id] || 0;
+  return q ? `<div class="stepper"><button type="button" data-d="-1" data-id="${p.id}" aria-label="Remove one">−</button><span>${q}</span><button type="button" data-d="1" data-id="${p.id}" aria-label="Add one">+</button></div>`
+           : `<button class="add" type="button" data-d="1" data-id="${p.id}">Add</button>`;
+}
+function renderCatalog(){
+  $("#catalog").innerHTML = CATS.map(c => `<section data-c="${esc(c.name)}"><h2>${esc(c.name)}</h2>${NOTES[c.name] ? `<p class="note">${NOTES[c.name]}</p>` : ""}
+    <div class="grid">${c.items.map(p => `<article class="item">
+      <div class="kind">${esc(p.kind)}</div><h3>${esc(p.name)}</h3>
+      <div class="row"><div class="price">${p.price != null ? rs(p.price) : ""} <small>${esc(p.size)}</small></div><div id="c-${p.id}">${control(p)}</div></div></article>`).join("")}</div></section>`).join("");
+}
+function totals(){
+  let items = 0, sub = 0;
+  for (const id in cart) { if (!P[id] || P[id].price == null) { delete cart[id]; continue } items += cart[id]; sub += cart[id] * P[id].price }
+  const ship = sub === 0 ? 0 : (sub >= SHOP.freeAbove ? 0 : SHOP.delivery);
+  return { items, sub, ship, total: sub + ship };
+}
+function update(){
+  const t = totals();
+  $("#bar").hidden = t.items === 0;
+  $("#barCount").textContent = `${t.items} item${t.items > 1 ? "s" : ""}`;
+  $("#barTotal").textContent = rs(t.sub);
+  for (const id in P) { const el = document.getElementById("c-" + id); if (el) el.innerHTML = control(P[id]) }
+  store.set("ab_cart", cart);
+}
+function change(id, d){ cart[id] = (cart[id] || 0) + d; if (cart[id] <= 0) delete cart[id]; update(); if (!$("#sheet").hidden && step === "cart") showCart() }
+document.addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) change(b.dataset.id, +b.dataset.d) });
+
+/* ---------- checkout ---------- */
+let step = "cart", pending = null;
+const STEPS = ["Cart", "Address", "Payment"];
+const head = (title, i) => `<div class="phead"><h2 id="ptitle">${title}</h2><button class="x" type="button" id="closeX" aria-label="Close">×</button></div>
+  ${i != null ? `<div class="steps">${STEPS.map((s,k) => `<span class="${k <= i ? "on" : ""}">${s}</span>`).join("")}</div>` : ""}`;
+const openSheet = () => { $("#sheet").hidden = false; showCart() };
+const closeSheet = () => { $("#sheet").hidden = true };
+$("#openCart").onclick = openSheet;
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet" || e.target.id === "closeX") closeSheet() });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet() });
+
+function summary(t){
+  return Object.keys(cart).map(id => `<div class="line"><div class="n">${esc(P[id].name)}<small>${esc(P[id].size)} · ${rs(P[id].price)} each</small></div>
+    <div class="stepper"><button type="button" data-d="-1" data-id="${id}" aria-label="Remove one">−</button><span>${cart[id]}</span><button type="button" data-d="1" data-id="${id}" aria-label="Add one">+</button></div></div>`).join("") +
+  `<div class="sub"><span>Items</span><span>${rs(t.sub)}</span></div>
+   <div class="sub"><span>Delivery</span><span>${t.ship ? rs(t.ship) : "Free"}</span></div>
+   <div class="tot"><span>Total</span><span>${rs(t.total)}</span></div>`;
+}
+function showCart(){
+  step = "cart"; const t = totals();
+  if (!t.items) { $("#panel").innerHTML = head("Your cart", null) + `<p class="small">Your cart is empty. Add products to continue.</p>`; return }
+  $("#panel").innerHTML = head("Your cart", 0) + summary(t) +
+    (t.ship ? `<p class="small">Free delivery on orders above ${rs(SHOP.freeAbove)}.</p>` : "") +
+    `<button class="primary" type="button" id="toAddr">Continue to address</button>`;
+  $("#toAddr").onclick = showAddress;
+}
+function showAddress(){
+  step = "addr";
+  $("#panel").innerHTML = head("Delivery address", 1) + `<form id="af" novalidate>
+   <label for="f-name">Full name</label><input id="f-name" autocomplete="name" value="${esc(customer.name)}">
+   <label for="f-phone">Mobile number</label><input id="f-phone" inputmode="numeric" autocomplete="tel" maxlength="10" value="${esc(customer.phone)}">
+   <label for="f-address">Address</label><textarea id="f-address" rows="3" autocomplete="street-address">${esc(customer.address)}</textarea>
+   <label for="f-pin">PIN code</label><input id="f-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" value="${esc(customer.pin)}">
+   <div class="err" id="aerr"></div>
+   <button class="primary" type="submit">Continue to payment</button>
+   <button class="ghost" type="button" id="back1">Back to cart</button></form>`;
+  $("#back1").onclick = showCart;
+  $("#af").onsubmit = e => { e.preventDefault();
+    const c = { name: $("#f-name").value.trim(), phone: $("#f-phone").value.replace(/\D/g, ""), address: $("#f-address").value.trim(), pin: $("#f-pin").value.trim() };
+    const err = !c.name ? "Enter your name." : !/^[6-9]\d{9}$/.test(c.phone) ? "Enter a 10-digit mobile number." : c.address.length < 10 ? "Enter your full delivery address." : !/^\d{6}$/.test(c.pin) ? "Enter a 6-digit PIN code." : "";
+    if (err) { $("#aerr").textContent = err; return }
+    customer = c; store.set("ab_cust", c);
+    pending = { ref: "AB" + Date.now().toString().slice(-6), ...totals() };
+    showPay();
+  };
+}
+const upiLink = () => `upi://pay?pa=${encodeURIComponent(SHOP.upiId)}&pn=${encodeURIComponent(SHOP.payeeName)}&am=${pending.total}.00&cu=INR&tn=${encodeURIComponent("Annam Brahmam " + pending.ref)}`;
+function showPay(){
+  step = "pay";
+  $("#panel").innerHTML = head("Pay by UPI", 2) + `<div class="pay">
+   <div class="amt">${rs(pending.total)}</div>
+   <div class="qr" id="qr"></div>
+   <p class="small">Scan with GPay, PhonePe, Paytm or your bank's app. The amount fills in automatically.</p>
+   <a class="ghost" href="${upiLink()}">Open UPI app on this phone</a>
+   <div class="upi"><span class="small">Or pay to UPI ID</span><code id="upiid">${esc(SHOP.upiId)}</code><button class="add" type="button" id="cp">Copy</button></div>
+   <span class="nocod">No cash on delivery</span></div>
+   <form id="pf" novalidate>
+   <label for="f-utr">UPI transaction ID (12-digit UTR)</label>
+   <input id="f-utr" inputmode="numeric" maxlength="12" placeholder="Shown in your payment app after paying">
+   <div class="err" id="perr"></div>
+   <button class="primary" type="submit" id="placeBtn">I have paid · Place order</button>
+   <button class="ghost" type="button" id="back2">Back to address</button></form>`;
+  try { new QRCode($("#qr"), { text: upiLink(), width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M }) } catch(e) { $("#qr").textContent = "Pay using the UPI ID below." }
+  $("#back2").onclick = showAddress;
+  $("#cp").onclick = () => navigator.clipboard.writeText(SHOP.upiId).then(() => $("#cp").textContent = "Copied", () => {});
+  $("#pf").onsubmit = async e => { e.preventDefault();
+    const utr = $("#f-utr").value.replace(/\D/g, "");
+    if (!/^\d{12}$/.test(utr)) { $("#perr").textContent = "Enter the 12-digit UTR from your payment app so we can match your payment."; return }
+    const btn = $("#placeBtn"); btn.disabled = true; btn.textContent = "Placing order…";
+    try {
+      const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...customer, utr, expectedTotal: pending.total, items: Object.keys(cart).map(id => ({ id: +id, qty: cart[id] })) }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not place the order.");
+      showDone(d, utr);
+    } catch(err) { $("#perr").textContent = err.message; btn.disabled = false; btn.textContent = "I have paid · Place order" }
+  };
+}
+function showDone(o, utr){
+  step = "done";
+  const lines = Object.keys(cart).map(id => `• ${P[id].name} (${P[id].size}) × ${cart[id]}`).join("\n");
+  const msg = `Hi, I placed order ${o.id} for ${rs(o.total)}.\nUPI UTR: ${utr}\n\n${lines}\n\n${customer.name}, ${customer.phone}`;
+  const saved = store.get("ab_orders", []); saved.unshift({ id: o.id, phone: customer.phone }); store.set("ab_orders", saved.slice(0, 10));
+  cart = {}; update();
+  $("#panel").innerHTML = head("Order placed", null) + `<div class="done"><div class="tick">✓</div>
+   <p>Your order number</p><div class="oid">${esc(o.id)}</div>
+   <p>We will check your payment of <b>${rs(o.total)}</b> and confirm your order. You can track it any time with this number and your mobile number.</p>
+   <a class="primary" href="/track?id=${encodeURIComponent(o.id)}&phone=${customer.phone}">Track this order</a>
+   <a class="ghost" href="https://wa.me/${esc(SHOP.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Message us on WhatsApp</a></div>`;
+}
+load();
+</script>
+</body>
+</html>

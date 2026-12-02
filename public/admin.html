@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin · Annam Brahmam</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Mukta:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.alert{border-color:var(--warn)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.orders{display:grid;gap:10px}
+.order{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:1fr 1fr 220px;gap:16px}
+.order.st-pending{border-left-color:var(--warn)} .order.st-cancelled{border-left-color:var(--bad)}
+.order.st-paid,.order.st-packed{border-left-color:var(--gold)} .order.st-shipped,.order.st-delivered{border-left-color:var(--ok)}
+.order > div{min-width:0}
+.order h3{margin:0;font-size:16px;font-family:ui-monospace,Menlo,monospace;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.order .meta{font-size:13px;color:var(--muted)}
+.order .addr{white-space:pre-line;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+.order ul{margin:0;padding:0;list-style:none;font-size:14px}
+.order li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.order .t{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:4px;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.utr{font-family:ui-monospace,Menlo,monospace;background:var(--gold-soft);padding:2px 8px;border-radius:6px;user-select:all}
+.actions{display:grid;gap:6px;align-content:start}
+.actions select,.actions input{padding:7px 10px;font-size:14px}
+.actions a,.actions button{font-size:14px;padding:7px;margin:0}
+@media (max-width:820px){.order{grid-template-columns:1fr}}
+.ptable{width:100%;border-collapse:collapse;font-size:14px}
+.ptable th{text-align:left;font-weight:500;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}
+.ptable td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptable input{padding:6px 8px;font-size:14px}
+.ptable td.cat{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-top:16px;border:0}
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+.saved{color:var(--ok);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;z-index:30}
+</style>
+</head>
+<body>
+<header class="minihead"><div class="wrap"><img src="/logo.jpg" alt=""><b>Annam Brahmam</b><span class="small" style="color:#e8d6c6">Admin</span><span class="sp"></span><a href="/" target="_blank">View shop</a><button id="logout" class="tab" type="button" hidden>Log out</button></div></header>
+
+<main class="wrap" style="padding-block:20px 60px">
+  <form id="login" class="card" style="max-width:380px;margin:40px auto" novalidate>
+    <h2 style="font-family:var(--display);font-weight:400;margin:0">Admin login</h2>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="err" id="lerr"></div>
+    <button class="primary" type="submit">Log in</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="filters" role="tablist">
+      <button class="tab" type="button" data-view="orders" aria-pressed="true">Orders</button>
+      <button class="tab" type="button" data-view="products" aria-pressed="false">Products & prices</button>
+      <button class="tab" type="button" data-view="settings" aria-pressed="false">Payment settings</button>
+    </div>
+
+    <section id="v-orders">
+      <div class="kpis" id="kpis"></div>
+      <div class="filters" id="sfilter"></div>
+      <div class="orders" id="orders"></div>
+    </section>
+
+    <section id="v-products" hidden>
+      <p class="small">Change a price, name or pack size and it saves when you leave the box. Untick “On sale” to hide a product from the shop. Leave price empty for “Price on request”.</p>
+      <div class="tablebox"><table class="ptable"><thead><tr><th>Product</th><th>Pack</th><th>Price ₹</th><th>On sale</th></tr></thead><tbody id="ptbody"></tbody></table></div>
+      <form id="addp" class="card" style="margin-top:16px;max-width:560px" novalidate>
+        <b>Add a product</b>
+        <label for="np-cat">Category</label><select id="np-cat"></select>
+        <label for="np-name">Name</label><input id="np-name">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <div><label for="np-kind">Type</label><input id="np-kind" placeholder="Flour"></div>
+          <div><label for="np-size">Pack</label><input id="np-size" placeholder="250 g"></div>
+          <div><label for="np-price">Price ₹</label><input id="np-price" inputmode="numeric"></div>
+        </div>
+        <div class="err" id="perr"></div>
+        <button class="primary" type="submit">Add product</button>
+      </form>
+    </section>
+
+    <section id="v-settings" hidden>
+      <form id="sf" class="card" style="max-width:480px" novalidate>
+        <label for="s-upiId" style="margin-top:0">UPI ID customers pay to</label><input id="s-upiId">
+        <label for="s-payeeName">Name shown in the UPI app</label><input id="s-payeeName">
+        <label for="s-whatsapp">WhatsApp number (with 91, no +)</label><input id="s-whatsapp" inputmode="numeric">
+        <label for="s-delivery">Delivery charge ₹</label><input id="s-delivery" inputmode="numeric">
+        <label for="s-freeAbove">Free delivery for orders above ₹</label><input id="s-freeAbove" inputmode="numeric">
+        <button class="primary" type="submit">Save settings</button>
+        <div class="saved" id="ssaved"></div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const rs = n => "₹" + Number(n).toLocaleString("en-IN");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATUSES = ["pending","paid","packed","shipped","delivered","cancelled"];
+const LABEL = {pending:"Check payment",paid:"Paid / confirmed",packed:"Packed",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"};
+let token = sessionStorage.getItem("ab_admin") || "", filter = "", shopWa = "";
+
+function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 1800) }
+async function api(path, opts = {}){
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token } });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error(d.error) }
+  if (!r.ok) throw new Error(d.error || "Something went wrong.");
+  return d;
+}
+function logout(){ token = ""; sessionStorage.removeItem("ab_admin"); $("#app").hidden = true; $("#login").hidden = false; $("#logout").hidden = true }
+$("#logout").onclick = logout;
+$("#login").onsubmit = async e => { e.preventDefault();
+  const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("#pw").value }) });
+  const d = await r.json();
+  if (!r.ok) { $("#lerr").textContent = d.error; return }
+  token = d.token; sessionStorage.setItem("ab_admin", token); start();
+};
+function start(){ $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = false; loadOrders(); loadSettings() }
+
+document.querySelector("[role=tablist]").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return;
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  ["orders","products","settings"].forEach(v => $("#v-" + v).hidden = v !== b.dataset.view);
+  if (b.dataset.view === "products") loadProducts(); if (b.dataset.view === "orders") loadOrders(); };
+
+/* ---------- orders ---------- */
+async function loadOrders(){
+  try {
+    const d = await api("/api/admin/orders" + (filter ? "?status=" + filter : ""));
+    const c = d.counts, all = Object.values(c).reduce((a, b) => a + b, 0);
+    $("#kpis").innerHTML = `
+      <div class="kpi ${c.pending ? "alert" : ""}"><b>${c.pending || 0}</b><span>Payments to check</span></div>
+      <div class="kpi"><b>${(c.paid || 0) + (c.packed || 0)}</b><span>To pack and ship</span></div>
+      <div class="kpi"><b>${d.todayCount}</b><span>Orders today</span></div>
+      <div class="kpi"><b>${rs(d.sales)}</b><span>Confirmed sales</span></div>`;
+    $("#sfilter").innerHTML = `<button class="tab" type="button" data-f="" aria-pressed="${!filter}">All <span class="c">${all}</span></button>` +
+      STATUSES.map(s => `<button class="tab" type="button" data-f="${s}" aria-pressed="${filter === s}">${LABEL[s]} <span class="c">${c[s] || 0}</span></button>`).join("");
+    $("#orders").innerHTML = d.orders.length ? d.orders.map(orderCard).join("") : `<div class="card small">No orders here yet. New orders from the shop appear here automatically.</div>`;
+  } catch(e) {}
+}
+function orderCard(o){
+  const when = new Date(o.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const waText = encodeURIComponent(`Hi ${o.name}, about your Annam Brahmam order ${o.id}: `);
+  return `<article class="order st-${o.status}">
+    <div><h3>${esc(o.id)} <span class="pill s-${o.status}">${LABEL[o.status]}</span></h3>
+      <div class="meta">${when}</div>
+      <div style="margin-top:8px"><b>${esc(o.name)}</b> · <span style="user-select:all">${esc(o.phone)}</span></div>
+      <div class="addr">${esc(o.address)}\nPIN ${esc(o.pin)}</div></div>
+    <div><ul>${o.items.map(i => `<li><span>${esc(i.name)} <span class="small">${esc(i.size)} × ${i.qty}</span></span><span>${rs(i.price * i.qty)}</span></li>`).join("")}
+      <li class="small"><span>Delivery</span><span>${o.delivery ? rs(o.delivery) : "Free"}</span></li></ul>
+      <div class="t"><span>Total</span><span>${rs(o.total)}</span></div>
+      <div style="margin-top:8px;font-size:14px">UTR <span class="utr">${esc(o.utr)}</span></div>
+      ${o.status === "pending" ? `<div class="small">Match this UTR and ${rs(o.total)} in your bank / GPay business app, then mark Paid.</div>` : ""}</div>
+    <div class="actions">
+      <label class="small" for="st-${o.id}" style="margin:0">Status</label>
+      <select id="st-${o.id}" data-status="${esc(o.id)}">${STATUSES.map(s => `<option value="${s}" ${s === o.status ? "selected" : ""}>${LABEL[s]}</option>`).join("")}</select>
+      <input id="nt-${o.id}" data-note="${esc(o.id)}" placeholder="Note for customer (e.g. courier no.)" value="${esc(o.note || "")}">
+      <a class="ghost" href="https://wa.me/91${esc(o.phone)}?text=${waText}" target="_blank" rel="noopener">WhatsApp customer</a>
+    </div></article>`;
+}
+$("#sfilter").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; loadOrders() } };
+$("#orders").addEventListener("change", async e => {
+  const id = e.target.dataset.status || e.target.dataset.note; if (!id) return;
+  const body = e.target.dataset.status ? { status: e.target.value } : { note: e.target.value };
+  try { await api("/api/admin/orders/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(body) }); toast("Saved " + id); loadOrders() } catch(err) { toast(err.message) }
+});
+setInterval(() => { if (token && !$("#v-orders").hidden && !document.activeElement?.closest?.(".order")) loadOrders() }, 30000);
+
+/* ---------- products ---------- */
+async function loadProducts(){
+  const d = await api("/api/admin/products"); let last = "";
+  $("#np-cat").innerHTML = d.categories.map(c => `<option>${esc(c)}</option>`).join("");
+  $("#ptbody").innerHTML = d.products.map(p => { const cat = p.category !== last ? `<tr><td class="cat" colspan="4">${esc(p.category)}</td></tr>` : ""; last = p.category;
+    return cat + `<tr data-id="${p.id}">
+      <td><input id="pn-${p.id}" data-k="name" value="${esc(p.name)}" style="min-width:200px"></td>
+      <td><input id="ps-${p.id}" data-k="size" value="${esc(p.size)}" style="width:80px"></td>
+      <td><input id="pp-${p.id}" data-k="price" value="${p.price ?? ""}" inputmode="numeric" style="width:80px"></td>
+      <td><input id="pa-${p.id}" data-k="available" type="checkbox" ${p.available ? "checked" : ""} style="width:auto"></td></tr>` }).join("");
+}
+$("#ptbody").addEventListener("change", async e => {
+  const tr = e.target.closest("tr[data-id]"); if (!tr) return; const k = e.target.dataset.k;
+  const v = k === "available" ? e.target.checked : e.target.value;
+  try { await api("/api/admin/products/" + tr.dataset.id, { method: "PUT", body: JSON.stringify({ [k]: v }) }); toast("Saved") } catch(err) { toast(err.message) }
+});
+$("#addp").onsubmit = async e => { e.preventDefault();
+  try { await api("/api/admin/products", { method: "POST", body: JSON.stringify({ category: $("#np-cat").value, name: $("#np-name").value.trim(), kind: $("#np-kind").value, size: $("#np-size").value, price: $("#np-price").value }) });
+    e.target.reset(); $("#perr").textContent = ""; toast("Product added"); loadProducts() } catch(err) { $("#perr").textContent = err.message } };
+
+/* ---------- settings ---------- */
+const SKEYS = ["upiId","payeeName","whatsapp","delivery","freeAbove"];
+async function loadSettings(){ const s = await api("/api/admin/settings"); SKEYS.forEach(k => $("#s-" + k).value = s[k] ?? "") }
+$("#sf").onsubmit = async e => { e.preventDefault();
+  const body = Object.fromEntries(SKEYS.map(k => [k, $("#s-" + k).value]));
+  try { await api("/api/admin/settings", { method: "PUT", body: JSON.stringify(body) }); $("#ssaved").textContent = "Saved. The shop uses these details now." } catch(err) { $("#ssaved").textContent = err.message } };
+
+if (token) start();
+</script>
+</body>
+</html>

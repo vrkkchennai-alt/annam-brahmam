@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Track Order · Annam Brahmam</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Mukta:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="minihead"><div class="wrap"><img src="/logo.jpg" alt=""><b>Annam Brahmam</b><span class="sp"></span><a href="/">Shop</a></div></header>
+<main class="wrap" style="max-width:560px;padding-block:24px 60px">
+  <h1 style="font-family:var(--display);font-weight:400;letter-spacing:.06em;margin:0 0 4px">Track your order</h1>
+  <p class="small">Enter the order number you got after placing the order, and your mobile number.</p>
+  <form id="tf" class="card" novalidate>
+    <label for="t-id" style="margin-top:0">Order number</label><input id="t-id" placeholder="AB2612021234" autocapitalize="characters">
+    <label for="t-phone">Mobile number</label><input id="t-phone" inputmode="numeric" maxlength="10">
+    <div class="err" id="terr"></div>
+    <button class="primary" type="submit">Find order</button>
+  </form>
+  <div id="recent" style="margin-top:14px"></div>
+  <div id="result" style="margin-top:18px"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const rs = n => "₹" + Number(n).toLocaleString("en-IN");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FLOW = ["pending","paid","packed","shipped","delivered"];
+const LABEL = {pending:"Payment check",paid:"Confirmed",packed:"Packed",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"};
+const MSG = {pending:"We have your order and are checking your UPI payment.",paid:"Payment received. Your order is confirmed.",packed:"Your order is packed and ready to ship.",shipped:"Your order is on the way.",delivered:"Your order has been delivered. Thank you!",cancelled:"This order was cancelled. Contact us on WhatsApp if you have questions."};
+async function find(id, phone){
+  $("#terr").textContent = ""; $("#result").innerHTML = `<p class="small">Looking up…</p>`;
+  try {
+    const r = await fetch(`/api/orders/track?id=${encodeURIComponent(id)}&phone=${encodeURIComponent(phone)}`);
+    const o = await r.json(); if (!r.ok) throw new Error(o.error);
+    const idx = FLOW.indexOf(o.status);
+    $("#result").innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-family:ui-monospace,Menlo,monospace">${esc(o.id)}</b><span class="pill s-${o.status}">${LABEL[o.status]}</span></div>
+      <p style="margin:8px 0 0">${MSG[o.status]}</p>
+      ${o.status !== "cancelled" ? `<div class="timeline">${FLOW.map((s,i) => `<span class="${i <= idx ? "on" : ""}"></span>`).join("")}</div>
+      <div class="tlabels">${FLOW.map(s => `<span>${LABEL[s]}</span>`).join("")}</div>` : ""}
+      ${o.note ? `<p class="small" style="margin-top:12px">Note from us: ${esc(o.note)}</p>` : ""}
+      <div style="margin-top:12px">${o.items.map(i => `<div class="line"><div class="n">${esc(i.name)}<small>${esc(i.size)} × ${i.qty}</small></div><span>${rs(i.price * i.qty)}</span></div>`).join("")}</div>
+      <div class="sub"><span>Delivery</span><span>${o.delivery ? rs(o.delivery) : "Free"}</span></div>
+      <div class="tot"><span>Total</span><span>${rs(o.total)}</span></div>
+      <p class="small">Placed ${new Date(o.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</p></div>`;
+  } catch(e) { $("#result").innerHTML = ""; $("#terr").textContent = e.message }
+}
+$("#tf").onsubmit = e => { e.preventDefault();
+  const id = $("#t-id").value.trim().toUpperCase(), phone = $("#t-phone").value.replace(/\D/g, "");
+  if (!id || phone.length !== 10) { $("#terr").textContent = "Enter your order number and 10-digit mobile number."; return }
+  find(id, phone); };
+const q = new URLSearchParams(location.search);
+if (q.get("id") && q.get("phone")) { $("#t-id").value = q.get("id"); $("#t-phone").value = q.get("phone"); find(q.get("id"), q.get("phone")) }
+let recent = []; try { recent = JSON.parse(localStorage.getItem("ab_orders")) || [] } catch(e){}
+if (recent.length) $("#recent").innerHTML = `<span class="small">Your recent orders: </span>` + recent.map(o => `<button class="tab" type="button" data-id="${esc(o.id)}" data-ph="${esc(o.phone)}">${esc(o.id)}</button>`).join(" ");
+$("#recent").onclick = e => { const b = e.target.closest("[data-id]"); if (b) { $("#t-id").value = b.dataset.id; $("#t-phone").value = b.dataset.ph; find(b.dataset.id, b.dataset.ph) } };
+</script>
+</body>
+</html>
