@@ -1,0 +1,261 @@
+[
+ {
+  "category": "Traditional Rice",
+  "name": "Karuppu Kavuni",
+  "kind": "Boiled rice",
+  "size": "1 kg",
+  "price": 180
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Rathasali",
+  "kind": "Boiled rice",
+  "size": "1 kg",
+  "price": 140
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Iluppai Poo Samba",
+  "kind": "Raw rice",
+  "size": "1 kg",
+  "price": 200
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Kattuyanam",
+  "kind": "Boiled rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Ottadaiyan",
+  "kind": "Boiled rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Thooyamalli",
+  "kind": "Raw rice",
+  "size": "1 kg",
+  "price": 100
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Maapillai Samba",
+  "kind": "Rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Poongar",
+  "kind": "Rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Vasanai Seeraga Samba",
+  "kind": "Rice",
+  "size": "1 kg",
+  "price": 175
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Thanga Samba",
+  "kind": "Rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Traditional Rice",
+  "name": "Sivan Samba",
+  "kind": "Rice",
+  "size": "1 kg",
+  "price": 120
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Rathasali Puttu Mix",
+  "kind": "Mix",
+  "size": "250 g",
+  "price": 100
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Rathasali Flour",
+  "kind": "Flour",
+  "size": "250 g",
+  "price": 100
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Karuppu Kavuni Flour",
+  "kind": "Flour",
+  "size": "250 g",
+  "price": 150
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Karuppu Kavuni Puttu Mix",
+  "kind": "Mix",
+  "size": "250 g",
+  "price": 150
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Kattuyanam Flour",
+  "kind": "Flour",
+  "size": "250 g",
+  "price": 100
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Kattuyanam Puttu Mix",
+  "kind": "Mix",
+  "size": "250 g",
+  "price": 100
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Thooyamalli Idiyappam Flour",
+  "kind": "Flour",
+  "size": "500 g",
+  "price": 200
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Iluppai Poo Samba Rice Flour",
+  "kind": "Flour",
+  "size": "250 g",
+  "price": 120
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Iluppai Poo Samba Ven Pongal Premix",
+  "kind": "Mix",
+  "size": "250 g",
+  "price": null
+ },
+ {
+  "category": "Flours & Mixes",
+  "name": "Iluppai Poo Samba Athirasam Paagu",
+  "kind": "Mix",
+  "size": "500 g",
+  "price": 300
+ },
+ {
+  "category": "Podi",
+  "name": "Pirandai Podi",
+  "kind": "Podi",
+  "size": "200 g",
+  "price": 280
+ },
+ {
+  "category": "Podi",
+  "name": "Andhra Paruppu Podi",
+  "kind": "Podi",
+  "size": "250 g",
+  "price": 280
+ },
+ {
+  "category": "Podi",
+  "name": "Curry Leaves Podi",
+  "kind": "Podi",
+  "size": "200 g",
+  "price": 150
+ },
+ {
+  "category": "Podi",
+  "name": "Moringa Podi",
+  "kind": "Podi",
+  "size": "200 g",
+  "price": 280
+ },
+ {
+  "category": "Podi",
+  "name": "Flax Seeds Podi",
+  "kind": "Podi",
+  "size": "200 g",
+  "price": 280
+ },
+ {
+  "category": "Pickles",
+  "name": "Gongura Pickle",
+  "kind": "Pickle",
+  "size": "250 g",
+  "price": 350
+ },
+ {
+  "category": "Pickles",
+  "name": "Small Onion Pickle",
+  "kind": "Pickle",
+  "size": "250 g",
+  "price": 200
+ },
+ {
+  "category": "Sweets",
+  "name": "9 Elements Protein Laddoo",
+  "kind": "Sweet",
+  "size": "250 g",
+  "price": 300
+ },
+ {
+  "category": "Sweets",
+  "name": "Iluppai Poo Samba Dry Fruits Burfi",
+  "kind": "Sweet",
+  "size": "250 g",
+  "price": 300
+ },
+ {
+  "category": "Snacks",
+  "name": "Karuppu Kavuni Mullu Murukku",
+  "kind": "Snack",
+  "size": "250 g",
+  "price": 200
+ },
+ {
+  "category": "Snacks",
+  "name": "Iluppai Poo Samba Ribbon Pakoda",
+  "kind": "Snack",
+  "size": "250 g",
+  "price": 200
+ },
+ {
+  "category": "Snacks",
+  "name": "Thooyamalli Thattai",
+  "kind": "Snack",
+  "size": "250 g",
+  "price": 200
+ },
+ {
+  "category": "Rice Ice Creams",
+  "name": "Iluppai Poo Samba Kulfi",
+  "kind": "Mango, jackfruit (seasonal)",
+  "size": "",
+  "price": null
+ },
+ {
+  "category": "Rice Ice Creams",
+  "name": "Rathasali Figs Ice Cream",
+  "kind": "Ice cream",
+  "size": "",
+  "price": null
+ },
+ {
+  "category": "Rice Ice Creams",
+  "name": "Karuppu Kavuni Kulfi",
+  "kind": "Kulfi",
+  "size": "",
+  "price": null
+ },
+ {
+  "category": "Rice Ice Creams",
+  "name": "Kattuyanam Kulfi",
+  "kind": "Kulfi",
+  "size": "",
+  "price": null
+ }
+]
