@@ -7,9 +7,13 @@ const path = require("path");
 const fs = require("fs");
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "change-me";
+// trim spaces and stray quotes that are easy to paste into the hosting dashboard by mistake
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || "change-me").trim().replace(/^["']|["']$/g, "") || "change-me";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const UPLOADS = path.join(DATA_DIR, "uploads");
+fs.mkdirSync(UPLOADS, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, "shop.db"));
 db.exec("PRAGMA journal_mode = WAL");
@@ -28,6 +32,10 @@ CREATE TABLE IF NOT EXISTS orders (
   updated_at TEXT
 );
 `);
+
+// add the photo column to databases created before photos existed
+if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === "image"))
+  db.exec("ALTER TABLE products ADD COLUMN image TEXT");
 
 // ---- seed settings + products on first run ----
 const DEFAULT_SETTINGS = {
@@ -52,11 +60,13 @@ const STATUSES = ["pending", "paid", "packed", "shipped", "delivered", "cancelle
 const app = express();
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "public")));
+// product photos live on the persistent disk, so they survive redeploys
+app.use("/uploads", express.static(UPLOADS, { maxAge: "30d", immutable: true }));
 
 // ---------- public API ----------
 app.get("/api/catalog", (req, res) => {
   const s = getSettings();
-  const products = db.prepare("SELECT id,category,name,kind,size,price FROM products WHERE available=1 ORDER BY sort,id").all();
+  const products = db.prepare("SELECT id,category,name,kind,size,price,image FROM products WHERE available=1 ORDER BY sort,id").all();
   res.json({
     categories: CATEGORIES,
     products,
@@ -129,7 +139,7 @@ function auth(req, res, next) {
   next();
 }
 app.post("/api/admin/login", (req, res) => {
-  const pw = String((req.body || {}).password || "");
+  const pw = String((req.body || {}).password || "").trim();
   const ok = pw.length === ADMIN_PASSWORD.length &&
     crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD));
   if (!ok) return res.status(401).json({ error: "Wrong password." });
@@ -183,6 +193,30 @@ app.post("/api/admin/products", auth, (req, res) => {
   res.json({ id: Number(r.lastInsertRowid) });
 });
 
+// ---- product photos (browser shrinks the photo to JPEG before sending) ----
+const SIGS = { jpg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47], webp: [0x52, 0x49, 0x46, 0x46] };
+const removePhoto = file => { if (file) fs.rm(path.join(UPLOADS, path.basename(file)), { force: true }, () => {}); };
+app.put("/api/admin/products/:id/photo", auth, express.raw({ type: "image/*", limit: "6mb" }), (req, res) => {
+  const p = db.prepare("SELECT * FROM products WHERE id=?").get(+req.params.id);
+  if (!p) return res.status(404).json({ error: "Product not found." });
+  const buf = req.body;
+  if (!Buffer.isBuffer(buf) || !buf.length) return res.status(400).json({ error: "No photo received. Pick a JPG or PNG photo." });
+  const ext = Object.keys(SIGS).find(k => SIGS[k].every((b, i) => buf[i] === b));
+  if (!ext) return res.status(400).json({ error: "That file is not a JPG, PNG or WebP photo." });
+  const name = `p${p.id}-${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(UPLOADS, name), buf);
+  db.prepare("UPDATE products SET image=? WHERE id=?").run(name, p.id);
+  removePhoto(p.image);
+  res.json({ image: name });
+});
+app.delete("/api/admin/products/:id/photo", auth, (req, res) => {
+  const p = db.prepare("SELECT * FROM products WHERE id=?").get(+req.params.id);
+  if (!p) return res.status(404).json({ error: "Product not found." });
+  db.prepare("UPDATE products SET image=NULL WHERE id=?").run(p.id);
+  removePhoto(p.image);
+  res.json({ ok: true });
+});
+
 app.get("/api/admin/settings", auth, (req, res) => res.json(getSettings()));
 app.put("/api/admin/settings", auth, (req, res) => {
   const up = db.prepare("UPDATE settings SET value=? WHERE key=?");
@@ -194,6 +228,7 @@ app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "adm
 app.get("/track", (req, res) => res.sendFile(path.join(__dirname, "public", "track.html")));
 
 app.listen(PORT, () => {
+  console.log(`Admin password is ${process.env.ADMIN_PASSWORD ? "set from ADMIN_PASSWORD (" + ADMIN_PASSWORD.length + " characters)" : "NOT set: using the default"}`);
   console.log(`Annam Brahmam shop running at http://localhost:${PORT}  (admin: /admin)`);
   if (ADMIN_PASSWORD === "change-me") console.log("WARNING: set ADMIN_PASSWORD before going live.");
 });
