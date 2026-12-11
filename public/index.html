@@ -68,9 +68,21 @@ function control(p){
   return q ? `<div class="stepper"><button type="button" data-d="-1" data-id="${p.id}" aria-label="Remove one">−</button><span>${q}</span><button type="button" data-d="1" data-id="${p.id}" aria-label="Add one">+</button></div>`
            : `<button class="add" type="button" data-d="1" data-id="${p.id}">Add</button>`;
 }
+function photo(p){
+  return p.image
+    ? `<button class="ph" type="button" data-zoom="/uploads/${encodeURIComponent(p.image)}" aria-label="View photo of ${esc(p.name)}"><img src="/uploads/${encodeURIComponent(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async"></button>`
+    : `<div class="ph ph-empty" aria-hidden="true"><span>${esc(p.name.charAt(0))}</span></div>`;
+}
+document.addEventListener("click", e => {
+  const z = e.target.closest("[data-zoom]"); if (!z) return;
+  const box = document.createElement("div"); box.className = "zoom"; box.setAttribute("role", "dialog");
+  const img = document.createElement("img"); img.src = z.dataset.zoom; img.alt = z.querySelector("img")?.alt || "";
+  box.append(img); box.onclick = () => box.remove(); document.body.append(box);
+});
 function renderCatalog(){
   $("#catalog").innerHTML = CATS.map(c => `<section data-c="${esc(c.name)}"><h2>${esc(c.name)}</h2>${NOTES[c.name] ? `<p class="note">${NOTES[c.name]}</p>` : ""}
     <div class="grid">${c.items.map(p => `<article class="item">
+      ${photo(p)}
       <div class="kind">${esc(p.kind)}</div><h3>${esc(p.name)}</h3>
       <div class="row"><div class="price">${p.price != null ? rs(p.price) : ""} <small>${esc(p.size)}</small></div><div id="c-${p.id}">${control(p)}</div></div></article>`).join("")}</div></section>`).join("");
 }
@@ -103,7 +115,7 @@ $("#sheet").addEventListener("click", e => { if (e.target.id === "sheet" || e.ta
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet() });
 
 function summary(t){
-  return Object.keys(cart).map(id => `<div class="line"><div class="n">${esc(P[id].name)}<small>${esc(P[id].size)} · ${rs(P[id].price)} each</small></div>
+  return Object.keys(cart).map(id => `<div class="line">${P[id].image ? `<img class="thumb" src="/uploads/${encodeURIComponent(P[id].image)}" alt="">` : ""}<div class="n">${esc(P[id].name)}<small>${esc(P[id].size)} · ${rs(P[id].price)} each</small></div>
     <div class="stepper"><button type="button" data-d="-1" data-id="${id}" aria-label="Remove one">−</button><span>${cart[id]}</span><button type="button" data-d="1" data-id="${id}" aria-label="Add one">+</button></div></div>`).join("") +
   `<div class="sub"><span>Items</span><span>${rs(t.sub)}</span></div>
    <div class="sub"><span>Delivery</span><span>${t.ship ? rs(t.ship) : "Free"}</span></div>
